@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechStore - Produtos</title>
+<style>
+  body {
+    font-family: Arial;
+    margin: 30px;
+    background: #f2f2f2;
+  }
+  .container {
+    max-width: 800px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+  }
+  input, button {
+    padding: 10px;
+    margin: 5px;
+  }
+  button {
+    cursor: pointer;
+  }
+  li {
+    margin: 12px 0;
+    padding: 10px;
+    background: #eee;
+  }
+</style>
+</head>
+<body>
+
+
+<div class="container">
+  <h1>TechStore Informática</h1>  <h3>Cadastro de Produtos</h3>
+
+  <input type="text" id="nome" placeholder="Nome do produto">
+  <input type="number" id="preco" placeholder="Preço" min="0" step="0.01">
+  <input type="text" id="categoria" placeholder="Categoria">
+
+  <button id="btnSalvar" onclick="cadastrar()">Cadastrar</button>
+  <button onclick="limparFormulario()">Limpar</button>
+
+  <h3>Produtos cadastrados</h3>
+  <p id="contador">Total de produtos: 0</p>
+
+  <input type="text" id="busca" placeholder="Pesquisar pelo nome" oninput="mostrarProdutos()">
+  <button onclick="organizarPorPreco()">Organizar por preço</button>
+  <ul id="lista"></ul>
+</div>
+
+<script>
+
+
+
+let produtos = [];
+let editandoIndex = null;
+
+function salvarProdutos() {
+  localStorage.setItem("produtos", JSON.stringify(produtos));
+}
+
+function recuperarProdutos() {
+  let dados = localStorage.getItem("produtos");
+  produtos = dados ? JSON.parse(dados) : [];
+}
+
+window.onload = function () {
+  recuperarProdutos();
+  mostrarProdutos();
+};
+
+
+
+function cadastrar() {
+  let nome = document.getElementById("nome").value.trim();
+  let preco = document.getElementById("preco").value;
+  let categoria = document.getElementById("categoria").value.trim();
+
+  if (nome === "") {
+    alert("Informe o nome do produto.");
+    return;
+  }
+
+  if (preco === "" || Number(preco) < 0) {
+    alert("Informe um preço válido (não pode ser negativo).");
+    return;
+  }
+
+  let produto = {
+    nome: nome,
+    preco: preco,
+    categoria: categoria
+  };
+
+  if (editandoIndex !== null) {
+    produtos[editandoIndex] = produto;
+    alert("Produto atualizado com sucesso!");
+  } else {
+    produtos.push(produto);
+    alert("Produto cadastrado com sucesso!");
+  }
+
+  salvarProdutos();
+  limparFormulario();
+  mostrarProdutos();
+}
+
+function editar(index) {
+  let produto = produtos[index];
+  document.getElementById("nome").value = produto.nome;
+  document.getElementById("preco").value = produto.preco;
+  document.getElementById("categoria").value = produto.categoria;
+  document.getElementById("btnSalvar").textContent = "Salvar alterações";
+  editandoIndex = index;
+}
+
+function limparFormulario() {
+  document.getElementById("nome").value = "";
+  document.getElementById("preco").value = "";
+  document.getElementById("categoria").value = "";
+  document.getElementById("btnSalvar").textContent = "Cadastrar";
+  editandoIndex = null;
+}
+
+function organizarPorPreco() {
+  if (produtos.length === 0) {
+    alert("Não há produtos para organizar.");
+    return;
+  }
+
+  produtos.sort(function (a, b) {
+    return Number(a.preco) - Number(b.preco);
+  });
+
+  limparFormulario();
+  salvarProdutos();
+  mostrarProdutos();
+  alert("Produtos organizados do mais barato ao mais caro!");
+}
+
+function mostrarProdutos() {
+  let lista = document.getElementById("lista");
+  let busca = document.getElementById("busca").value.trim().toLowerCase();
+  lista.innerHTML = "";
+
+  document.getElementById("contador").textContent = "Total de produtos: " + produtos.length;
+
+  produtos.forEach((produto, index) => {
+    if (!produto.nome.toLowerCase().includes(busca)) return;
+
+    let item = document.createElement("li");
+    item.textContent = produto.nome + " - R$ " + produto.preco + " - " + produto.categoria + " ";
+
+    let btnEditar = document.createElement("button");
+    btnEditar.textContent = "Editar";
+    btnEditar.onclick = function () { editar(index); };
+
+    let btnExcluir = document.createElement("button");
+    btnExcluir.textContent = "Excluir";
+    btnExcluir.onclick = function () { excluir(index); };
+
+    item.appendChild(btnEditar);
+    item.appendChild(btnExcluir);
+    lista.appendChild(item);
+  });
+}
+
+function excluir(index) {
+  if (!confirm("Deseja realmente excluir este produto?")) return;
+
+  produtos.splice(index, 1);
+  if (editandoIndex !== null) {
+    limparFormulario();
+  }
+  salvarProdutos();
+  mostrarProdutos();
+  alert("Produto excluído com sucesso!");
+}
+</script>
+
+
+</body>
+</html>
